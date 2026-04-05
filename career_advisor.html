@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Career Advisor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;
+  --surface:#12121a;
+  --surface2:#1a1a26;
+  --accent:#7c6bff;
+  --accent2:#ff6b9d;
+  --accent3:#00e5c0;
+  --txt:#f0eeff;
+  --txt2:#9a94c0;
+  --border:rgba(124,107,255,0.18);
+}
+body{background:var(--bg);color:var(--txt);font-family:'DM Mono',monospace;min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px}
+
+/* Hero */
+.hero{text-align:center;padding:40px 0 30px}
+.hero-title{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(28px,5vw,56px);
+  font-weight:800;
+  line-height:1.1;
+  background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 50%,var(--accent3) 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.hero-sub{color:var(--txt2);font-size:13px;margin-top:10px;letter-spacing:0.05em}
+.pill{
+  display:inline-block;
+  background:rgba(124,107,255,0.15);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:4px 14px;
+  font-size:11px;
+  color:var(--accent);
+  margin-bottom:16px;
+  letter-spacing:0.1em;
+}
+
+/* Input Card */
+.input-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:20px}
+.input-label{font-size:11px;color:var(--txt2);letter-spacing:0.12em;margin-bottom:10px;display:block}
+.skill-input{
+  width:100%;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:14px 16px;
+  color:var(--txt);
+  font-family:'DM Mono',monospace;
+  font-size:13px;
+  resize:none;
+  height:72px;
+  outline:none;
+  transition:border-color 0.2s;
+}
+.skill-input:focus{border-color:var(--accent)}
+.skill-input::placeholder{color:var(--txt2);opacity:0.5}
+.controls{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn{
+  padding:10px 20px;
+  border-radius:10px;
+  font-family:'DM Mono',monospace;
+  font-size:12px;
+  font-weight:400;
+  cursor:pointer;
+  border:none;
+  transition:all 0.2s;
+  letter-spacing:0.05em;
+}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#9a8dff;transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:var(--txt2);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Stats Row */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.stat-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;color:var(--accent)}
+.stat-lbl{font-size:10px;color:var(--txt2);letter-spacing:0.08em;margin-top:2px}
+
+/* Career Cards */
+.results-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));
+  gap:14px;
+}
+.career-card{
+
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:28px;
+  position:relative;
+  overflow:hidden;
+  transition:transform 0.2s,border-color 0.2s;
+  cursor:default;
+}
+.career-card:hover{transform:translateY(-2px);border-color:rgba(124,107,255,0.4)}
+.career-card.top{
+  border-color:var(--accent);
+  background:linear-gradient(135deg,rgba(124,107,255,0.12) 0%,var(--surface) 60%);
+}
+.career-rank{
+  font-family:'Syne',sans-serif;
+  font-size:36px;
+  font-weight:800;
+  position:absolute;
+  right:16px; 
+  top:12px;
+  opacity:0.08;
+  color:var(--accent);
+}
+.career-name{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;margin-bottom:6px}
+.career-domain{font-size:10px;color:var(--txt2);letter-spacing:0.1em;margin-bottom:12px}
+.match-bar-wrap{background:rgba(255,255,255,0.06);border-radius:4px;height:4px;overflow:hidden;margin-bottom:8px}
+.match-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width 1s cubic-bezier(.4,0,.2,1)}
+.match-pct{font-size:18px;font-weight:700;color:var(--accent);font-family:'Syne',sans-serif}
+.match-lbl{font-size:10px;color:var(--txt2)}
+.skills-section{margin-top:14px}
+.skills-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.skill-chip{padding:3px 10px;border-radius:20px;font-size:10px;letter-spacing:0.04em}
+.chip-have{background:rgba(0,229,192,0.12);border:1px solid rgba(0,229,192,0.3);color:#00e5c0}
+.chip-missing{background:rgba(255,107,157,0.12);border:1px solid rgba(255,107,157,0.3);color:#ff6b9d}
+
+/* Chart Section */
+.chart-section{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:20px}
+.section-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:16px;color:var(--txt)}
+.radar-wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tab-row{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tab{
+  padding:6px 14px;
+  border-radius:8px;
+  font-size:11px;
+  cursor:pointer;
+  border:1px solid var(--border);
+  color:var(--txt2);
+  font-family:'DM Mono',monospace;
+  transition:all 0.2s;
+}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* Insights */
+.insight-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:20px}
+.insight-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px}
+.insight-title{font-size:11px;color:var(--txt2);letter-spacing:0.08em;margin-bottom:4px}
+.insight-body{font-size:12px;color:var(--txt)}
+
+/* Profiles Table */
+.profiles-section{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:20px}
+.profiles-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.search-input{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:8px 12px;
+  color:var(--txt);
+  font-family:'DM Mono',monospace;
+  font-size:12px;
+  outline:none;
+  width:200px;
+}
+.search-input:focus{border-color:var(--accent)}
+.profiles-table{width:100%;border-collapse:collapse;font-size:12px}
+.profiles-table th{
+  color:var(--txt2);
+  font-size:10px;
+  letter-spacing:0.1em;
+  text-align:left;
+  padding:8px 10px;
+  border-bottom:1px solid var(--border);
+}
+.profiles-table td{
+  padding:8px 10px;
+  border-bottom:1px solid rgba(255,255,255,0.04);
+  color:var(--txt);
+  vertical-align:top;
+}
+.profiles-table tr:hover td{background:rgba(124,107,255,0.06)}
+.match-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px}
+.badge-high{background:rgba(0,229,192,0.15);color:#00e5c0;border:1px solid rgba(0,229,192,0.3)}
+.badge-mid{background:rgba(124,107,255,0.15);color:#9a8dff;border:1px solid rgba(124,107,255,0.3)}
+.badge-low{background:rgba(255,107,157,0.12);color:#ff6b9d;border:1px solid rgba(255,107,157,0.3)}
+
+/* Pagination */
+.pagination{display:flex;align-items:center;gap:8px;margin-top:14px;justify-content:flex-end;font-size:11px;color:var(--txt2)}
+.page-btn{padding:4px 10px;border-radius:6px;cursor:pointer;background:transparent;color:var(--txt2);border:1px solid var(--border)}
+.page-btn:hover,.page-btn.active{border-color:var(--accent);color:var(--accent)}
+
+/* Domain filter */
+.domain-filter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.domain-tag{padding:4px 12px;border-radius:20px;font-size:10px;cursor:pointer;border:1px solid var(--border);color:var(--txt2);transition:all 0.2s}
+.domain-tag.active{background:rgba(124,107,255,0.2);border-color:var(--accent);color:var(--accent)}
+
+/* Loading */
+.loading{display:none;text-align:center;padding:40px;color:var(--accent);font-size:13px}
+.spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;margin-right:10px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none}
+
+/* Responsive */
+@media(max-width:600px){
+  .stats-row{grid-template-columns:1fr 1fr}
+  .results-grid{grid-template-columns:1fr}
+  .radar-wrap{grid-template-columns:1fr}
+  .insight-row{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="pill">AI-POWERED · 1,000 PROFILES</div>
+    <h1 class="hero-title">Career Intelligence<br>Advisor</h1>
+    <p class="hero-sub">TF-IDF cosine matching against 1,000 developer profiles across 12 domains</p>
+  </div>
+
+  <!-- Input -->
+  <div class="input-card">
+    <label class="input-label">YOUR SKILLS &amp; INTERESTS</label>
+    <textarea class="skill-input" id="skillInput" placeholder="e.g. Python, Machine Learning, React, SQL, Docker..."></textarea>
+    <div class="controls">
+      <button class="btn btn-primary" onclick="runAnalysis()">Analyze My Skills</button>
+      <button class="btn btn-ghost" onclick="loadSample('data')">Sample: Data</button>
+      <button class="btn btn-ghost" onclick="loadSample('web')">Sample: Web</button>
+      <button class="btn btn-ghost" onclick="loadSample('ai')">Sample: AI/ML</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="loadingState" class="loading">
+    <span class="spinner"></span>Matching against 1,000 profiles...
+  </div>
+
+  <!-- Main Results (hidden until analysis runs) -->
+  <div id="mainResults" class="hidden">
+
+    <!-- Stats Row -->
+    <div class="stats-row" id="statsRow"></div>
+
+    <!-- Insight Row -->
+    <div class="insight-row" id="insightRow"></div>
+
+    <!-- Career Cards (top 6) -->
+    <div id="cardsGrid" class="results-grid"></div>
+
+
+  </div><!-- /mainResults -->
+
+</div><!-- /wrap -->
+
+<script>
+// ─── CAREER DEFINITIONS ────────────────────────────────────────────────────
+// Add or edit careers here. Each entry needs: name, domain, skills (array), color (hex).
+const CAREERS = [
+  { name:"Data Scientist",       domain:"Data",           color:"#7c6bff",
+    skills:["Python","R","Statistics","Machine Learning","Data Visualization","SQL","Pandas","NumPy","Jupyter","Scikit-learn"] },
+  { name:"Web Developer",        domain:"Web",            color:"#ff6b9d",
+    skills:["HTML","CSS","JavaScript","React","Node.js","REST API","Git","TypeScript","Webpack","Responsive Design"] },
+  { name:"AI Engineer",          domain:"AI",             color:"#00e5c0",
+    skills:["Python","Deep Learning","NLP","TensorFlow","PyTorch","MLOps","Docker","Kubernetes","Computer Vision","LLMs"] },
+  { name:"UI/UX Designer",       domain:"Design",         color:"#ffb347",
+    skills:["Figma","UX Research","Prototyping","Design Thinking","Adobe XD","User Testing","Wireframing","CSS","Accessibility","Branding"] },
+  { name:"DevOps Engineer",      domain:"Infrastructure", color:"#6bdfff",
+    skills:["Docker","Kubernetes","CI/CD","AWS","Terraform","Linux","Ansible","Jenkins","Monitoring","Shell Scripting"] },
+  { name:"Mobile Developer",     domain:"Mobile",         color:"#b47aff",
+    skills:["React Native","Flutter","Swift","Kotlin","iOS","Android","Firebase","REST API","App Store","Git"] },
+  { name:"Cybersecurity Analyst",domain:"Security",       color:"#ff4757",
+    skills:["Network Security","Penetration Testing","SIEM","Firewalls","Cryptography","Compliance","Python","Incident Response","OWASP","Forensics"] },
+  { name:"Blockchain Developer", domain:"Web3",           color:"#ffd700",
+    skills:["Solidity","Ethereum","Web3.js","Smart Contracts","DeFi","NFTs","Rust","Cryptography","Node.js","Hardhat"] },
+  { name:"Cloud Architect",      domain:"Cloud",          color:"#2ed573",
+    skills:["AWS","Azure","GCP","Serverless","Microservices","Terraform","Cost Optimization","Security","Networking","Docker"] },
+  { name:"Data Engineer",        domain:"Data",           color:"#ff6348",
+    skills:["Python","SQL","Apache Spark","Kafka","ETL","Data Warehousing","Airflow","dbt","BigQuery","Snowflake"] },
+  { name:"Game Developer",       domain:"Gaming",         color:"#ff4757",
+    skills:["Unity","C#","Unreal Engine","C++","3D Modeling","Game Physics","OpenGL","Shader Programming","Blender","Game Design"] },
+  { name:"ML Research Scientist",domain:"AI",             color:"#00e5c0",
+    skills:["Python","Research","Mathematics","Deep Learning","PyTorch","Paper Writing","Statistics","CUDA","Transformers","Reinforcement Learning"] },
+  { name:"Software Developer", domain:"Software", color:"#6c5ce7",
+    skills:["Java","C++","Data Structures","Algorithms","System Design","OOP","Git","APIs","Debugging","Problem Solving"] },
+
+  { name:"Database Administrator", domain:"Data", color:"#00b894",
+    skills:["SQL","MySQL","MongoDB","Database Optimization","Backup","Security","Performance Tuning","Oracle","PostgreSQL","Data Modeling"] },
+
+  { name:"Cloud Engineer", domain:"Cloud", color:"#2ed573",
+    skills:["AWS","Azure","GCP","Kubernetes","DevOps","Terraform","CI/CD","Linux","Networking","Monitoring"] },
+
+  { name:"Design Engineer", domain:"Mechanical", color:"#fd9644",
+    skills:["AutoCAD","SolidWorks","GD&T","Prototyping","3D Modeling","Simulation","Product Design","Engineering Drawing","Materials","CAD"] },
+
+  { name:"Manufacturing Engineer", domain:"Mechanical", color:"#e17055",
+    skills:["Lean Manufacturing","CNC","Six Sigma","Quality Control","Production Planning","Process Optimization","Kaizen","Industrial Engineering","Tooling","Automation"] },
+
+  { name:"HVAC Engineer", domain:"Mechanical", color:"#00cec9",
+    skills:["Thermodynamics","Fluid Mechanics","AutoCAD","MEP","Energy Auditing","Heat Transfer","Ventilation","Refrigeration","Load Calculation","Building Systems"] },
+
+  { name:"Automotive Engineer", domain:"Mechanical", color:"#d63031",
+    skills:["Vehicle Dynamics","CAD","CAE","MATLAB","Material Science","Engine Systems","Design","Simulation","Testing","Manufacturing"] },
+
+  { name:"Robotics Engineer", domain:"Mechanical", color:"#6c5ce7",
+    skills:["Kinematics","PLC","ROS","Servo Systems","Automation","Embedded Systems","AI","Sensors","Control Systems","Programming"] },
+
+  { name:"Structural Engineer", domain:"Civil", color:"#636e72",
+    skills:["AutoCAD","STAAD Pro","Concrete Design","Load Analysis","Steel Structures","Structural Analysis","Design Codes","Reinforcement","ETABS","Foundation Design"] },
+
+  { name:"Urban Planner", domain:"Civil", color:"#00b894",
+    skills:["GIS","Zoning Laws","Urban Design","Sustainability","Planning","AutoCAD","Policy","Land Use","Smart Cities","Research"] },
+
+  { name:"Geotechnical Engineer", domain:"Civil", color:"#795548",
+    skills:["Soil Mechanics","Foundation Design","PLAXIS","Rock Mechanics","Site Investigation","Ground Improvement","Geology","Testing","Analysis","Surveying"] },
+
+  { name:"Transportation Engineer", domain:"Civil", color:"#0984e3",
+    skills:["Traffic Engineering","Road Design","VISSIM","Highway Design","Transport Planning","AutoCAD Civil","Safety","Surveying","Analysis","Simulation"] },
+
+  { name:"Water Resources Engineer", domain:"Civil", color:"#00cec9",
+    skills:["Hydraulics","Hydrology","HEC-RAS","Irrigation Design","Water Management","Flood Analysis","Drainage","GIS","Modeling","Environmental Science"] },
+
+  { name:"Construction Manager", domain:"Civil", color:"#e17055",
+    skills:["Project Management","MS Project","Cost Estimation","Contracts","Scheduling","Site Management","Safety","Procurement","Planning","Execution"] },
+
+  { name:"Environmental Engineer", domain:"Civil", color:"#2ecc71",
+    skills:["Waste Management","EIA","Water Treatment","Environmental Laws","Sustainability","Pollution Control","Recycling","Analysis","Compliance","Research"] },
+
+  { name:"Surveyor", domain:"Civil", color:"#636e72",
+    skills:["Total Station","GPS","Surveying","Leveling","AutoCAD Civil","Mapping","Land Measurement","Geodesy","Data Collection","Analysis"] },
+
+  { name:"Power Systems Engineer", domain:"Electrical", color:"#f1c40f",
+    skills:["ETAP","Power Distribution","Load Flow","Switchgear","Protection Systems","Electrical Machines","Grid Systems","Analysis","Design","Maintenance"] },
+
+  { name:"Embedded Systems Engineer", domain:"Electronics", color:"#8e44ad",
+    skills:["C","C++","Microcontrollers","RTOS","Circuit Design","Embedded C","IoT","Debugging","Hardware Interface","Sensors"] },
+
+  { name:"Electronics Design Engineer", domain:"Electronics", color:"#e84393",
+    skills:["PCB Design","Altium","Analog Circuits","Digital Circuits","Oscilloscope","Testing","Simulation","Hardware Design","Soldering","Debugging"] },
+
+  { name:"Telecom Engineer", domain:"Electronics", color:"#0984e3",
+    skills:["RF Engineering","5G","LTE","Network Protocols","Signal Processing","Wireless Systems","Networking","Optimization","Testing","Communication"] },
+
+  { name:"Control Systems Engineer", domain:"Electronics", color:"#00b894",
+    skills:["MATLAB","Simulink","PID Control","SCADA","PLC","Automation","System Modeling","Control Theory","Robotics","Sensors"] },
+
+  { name:"Instrumentation Engineer", domain:"Electronics", color:"#6c5ce7",
+    skills:["Sensors","DCS","Calibration","Process Control","Automation","Measurement","PLC","SCADA","Industrial Systems","Maintenance"] },
+
+  { name:"Renewable Energy Engineer", domain:"Electrical", color:"#2ecc71",
+    skills:["Solar Energy","Wind Energy","Power Electronics","Grid Integration","HOMER","Energy Systems","Sustainability","Storage","Analysis","Design"] },
+
+  { name:"VLSI Design Engineer", domain:"Electronics", color:"#d35400",
+    skills:["Verilog","VHDL","FPGA","Cadence","Semiconductor Physics","ASIC Design","Digital Design","Simulation","Testing","Fabrication"] },
+
+  { name:"Marketing Manager", domain:"Business", color:"#e67e22",
+    skills:["SEO","SEM","Digital Marketing","Brand Strategy","Analytics","Campaigns","Content Marketing","Social Media","Advertising","Research"] },
+
+  { name:"HR Manager", domain:"Business", color:"#fd79a8",
+    skills:["Recruitment","Employee Relations","Payroll","Labour Laws","HR Policies","Training","Performance Management","Communication","Compliance","Leadership"] },
+
+  { name:"Business Analyst", domain:"Business", color:"#0984e3",
+    skills:["Data Analysis","SQL","Tableau","Requirements Gathering","Excel","Visualization","Stakeholder Management","Reporting","Process Improvement","Documentation"] },
+
+  { name:"Operations Manager", domain:"Business", color:"#6c5ce7",
+    skills:["Supply Chain","Process Optimization","ERP","Logistics","Planning","Inventory Management","Leadership","Analytics","Operations Strategy","Execution"] },
+
+  { name:"Entrepreneur", domain:"Business", color:"#e17055",
+    skills:["Business Planning","Finance","Leadership","Product Development","Marketing","Strategy","Fundraising","Innovation","Risk Management","Sales"] },
+
+  { name:"Sales Manager", domain:"Business", color:"#d63031",
+    skills:["CRM","Negotiation","B2B Sales","Customer Management","Targets","Communication","Lead Generation","Strategy","Analytics","Closing Deals"] },
+
+  { name:"Management Consultant", domain:"Business", color:"#2d3436",
+    skills:["Problem Solving","Strategy","PowerPoint","Stakeholder Management","Business Analysis","Research","Communication","Planning","Leadership","Consulting"] },
+
+  { name:"Product Manager", domain:"Business", color:"#00cec9",
+    skills:["Agile","Scrum","Market Research","Roadmapping","User Stories","Product Strategy","UX","Data Analysis","Leadership","Execution"] },
+
+  { name:"Chartered Accountant (CA)", domain:"Finance", color:"#16a085",
+    skills:["Accounting","Taxation","Auditing","Tally","SAP","Financial Reporting","Compliance","GST","Income Tax","Analysis"] },
+
+  { name:"Financial Analyst", domain:"Finance", color:"#2980b9",
+    skills:["Excel","Financial Modeling","Valuation","Bloomberg","Forecasting","Data Analysis","Investment Analysis","Reporting","Accounting","Research"] },
+
+  { name:"Bank Officer", domain:"Finance", color:"#34495e",
+    skills:["Banking Operations","KYC","AML","Loan Processing","Customer Service","Finance","Compliance","Risk Management","Documentation","MS Office"] },
+
+  { name:"Tax Consultant", domain:"Finance", color:"#c0392b",
+    skills:["Income Tax","GST","ITR Filing","Tax Planning","Compliance","Accounting","Auditing","Finance Laws","Advisory","Documentation"] },
+
+  { name:"Auditor", domain:"Finance", color:"#7f8c8d",
+    skills:["Internal Audit","Compliance","Risk Assessment","ERP Systems","Financial Analysis","Reporting","Accounting","Documentation","Controls","Inspection"] },
+
+  { name:"Investment Analyst", domain:"Finance", color:"#8e44ad",
+    skills:["Portfolio Management","Equity Research","Risk Analysis","SEBI Laws","Valuation","Financial Modeling","Markets","Research","Data Analysis","Strategy"] },
+
+  { name:"Cost Accountant (CMA)", domain:"Finance", color:"#d35400",
+    skills:["Cost Accounting","Budgeting","Management Reporting","Costing Methods","Financial Planning","Analysis","Accounting","ERP","Auditing","Forecasting"] },
+
+  { name:"E-Commerce Manager", domain:"Business", color:"#f39c12",
+    skills:["Amazon","Flipkart","Marketplace","Inventory","Digital Payments","Analytics","SEO","Product Listing","Marketing","Operations"] }
+];
+
+// ─── GENERATE 1,000 PROFILES (seeded / deterministic) ──────────────────────
+const NAMES_FIRST = ["Alex","Jordan","Taylor","Morgan","Casey","Riley","Avery","Quinn","Blake","Sage",
+  "River","Hayden","Peyton","Rowan","Skylar","Emerson","Cameron","Drew","Kendall","Parker",
+  "Logan","Reese","Finley","Harley","Jesse","Dakota","Remy","Elliot","Scout","Phoenix",
+  "Arjun","Priya","Chen","Mei","Luka","Sofia","Amir","Nadia","Kai","Luna"];
+const NAMES_LAST  = ["Shah","Patel","Kim","Chen","Zhang","Johnson","Williams","Brown","Davis","Miller",
+  "Wilson","Moore","Taylor","Anderson","Thomas","Jackson","White","Harris","Martin","Garcia",
+  "Martinez","Robinson","Clark","Rodriguez","Lewis","Lee","Walker","Hall","Allen","Young",
+  "Hernandez","King","Wright","Scott","Torres","Nguyen","Hill","Flores","Green","Adams"];
+const LEVELS = ["Junior","Mid-Level","Senior","Lead","Principal","Staff"];
+const EXPS   = [1,2,3,4,5,6,7,8,10,12,15];
+
+function shuffle(arr, seedVal) {
+  // Fisher-Yates with a local seed so it's reproducible
+  let s = seedVal, a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    let j = s % (i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const profiles = [];
+let s = 42; // master seed
+for (let i = 0; i < 1000; i++) {
+  s = (s * 1664525 + 1013904223) >>> 0;
+  const career    = CAREERS[s % CAREERS.length];
+  s = (s * 1664525 + 1013904223) >>> 0;
+  const numSkills = 4 + (s % 5);
+  const baseSkills = shuffle(career.skills, s).slice(0, numSkills);
+  const other      = CAREERS[(s + 3) % CAREERS.length];
+  s = (s * 1664525 + 1013904223) >>> 0;
+  const bonus      = shuffle(other.skills, s).slice(0, 1 + (s % 2));
+  const allSkills  = [...new Set([...baseSkills, ...bonus])];
+  const fn  = NAMES_FIRST[s % NAMES_FIRST.length];
+  s = (s * 1664525 + 1013904223) >>> 0;
+  const ln  = NAMES_LAST[s % NAMES_LAST.length];
+  s = (s * 1664525 + 1013904223) >>> 0;
+  const lvl = LEVELS[s % LEVELS.length];
+  s = (s * 1664525 + 1013904223) >>> 0;
+  const exp = EXPS[s % EXPS.length];
+  profiles.push({
+    id: i,
+    name: `${fn} ${ln}`,
+    career: career.name,
+    domain: career.domain,
+    level: lvl,
+    experience: exp,
+    skills: allSkills,
+    skillStr: allSkills.join(", "),
+  });
+}
+
+// ─── STATE ─────────────────────────────────────────────────────────────────
+let matchedProfiles = [];
+let currentPage     = 1;
+const PAGE_SIZE     = 10;
+let activeDomain    = "All";
+let chartInstances  = {};
+
+// ─── TF-IDF COSINE SIMILARITY ──────────────────────────────────────────────
+function tfidf(docs, query) {
+  const allDocs = [...docs, query];
+  const terms   = {};
+  allDocs.forEach((d, di) => {
+    const words = [...new Set(
+      d.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 1)
+    )];
+    words.forEach(w => {
+      if (!terms[w]) terms[w] = { df: 0, tfs: new Array(allDocs.length).fill(0) };
+      terms[w].df++;
+      terms[w].tfs[di] = (terms[w].tfs[di] || 0) + d.toLowerCase().split(w).length - 1;
+    });
+  });
+  const n    = allDocs.length;
+  const vecs = allDocs.map((_, di) => {
+    const v = {};
+    Object.keys(terms).forEach(w => {
+      if (terms[w].tfs[di] > 0) {
+        v[w] = (1 + Math.log(terms[w].tfs[di])) * Math.log(n / terms[w].df);
+      }
+    });
+    return v;
+  });
+  function cosSim(a, b) {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    let dot = 0, na = 0, nb = 0;
+    keys.forEach(k => { const av = a[k]||0, bv = b[k]||0; dot+=av*bv; na+=av*av; nb+=bv*bv; });
+    return (na && nb) ? dot / (Math.sqrt(na) * Math.sqrt(nb)) : 0;
+  }
+  const qVec = vecs[vecs.length - 1];
+  return vecs.slice(0, -1).map(v => cosSim(v, qVec));
+}
+
+// ─── MAIN ANALYSIS ─────────────────────────────────────────────────────────
+function runAnalysis() {
+  const input = document.getElementById('skillInput').value.trim();
+  if (!input) { alert('Please enter some skills!'); return; }
+  document.getElementById('loadingState').style.display = 'block';
+  document.getElementById('mainResults').classList.add('hidden');
+  setTimeout(() => doAnalysis(input), 50);
+}
+
+function doAnalysis(input) {
+  const userSkills = input.split(',').map(s => s.trim().toLowerCase()).filter(s => s.length > 1);
+  const docs       = profiles.map(p => p.skillStr);
+  const scores     = tfidf(docs, input);
+
+  matchedProfiles = profiles
+    .map((p, i) => ({ ...p, score: scores[i] }))
+    .sort((a, b) => b.score - a.score);
+
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('mainResults').classList.remove('hidden');
+
+  renderStats(userSkills, matchedProfiles);
+  renderInsights(userSkills, matchedProfiles);
+  renderCards(userSkills, matchedProfiles.slice(0, 1));
+  renderCharts(userSkills, matchedProfiles);
+  renderDomainFilter();
+  currentPage = 1;
+  renderProfiles();
+}
+
+// ─── STATS ROW ─────────────────────────────────────────────────────────────
+function renderStats(skills, matches) {
+  const topDomain = matches[0]?.domain || '-';
+  const avgScore  = matches.slice(0, 10).reduce((a, b) => a + b.score, 0) / 10;
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-val">${skills.length}</div>
+      <div class="stat-lbl">SKILLS DETECTED</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:#ff6b9d">${(avgScore * 100).toFixed(0)}%</div>
+      <div class="stat-lbl">AVG TOP-10 MATCH</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:#00e5c0;font-size:16px">${topDomain}</div>
+      <div class="stat-lbl">BEST DOMAIN FIT</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:#ffb347">1,000</div>
+      <div class="stat-lbl">PROFILES ANALYZED</div>
+    </div>`;
+}
+
+// ─── INSIGHT ROW ───────────────────────────────────────────────────────────
+function renderInsights(skills, matches) {
+  const top = matches[0];
+  const domainCounts = {};
+  matches.slice(0, 50).forEach(p => { domainCounts[p.domain] = (domainCounts[p.domain] || 0) + 1; });
+  const domains = Object.entries(domainCounts).sort((a, b) => b[1] - a[1]);
+  const careerMatch = CAREERS.find(c => c.name === top?.career);
+  const missing = careerMatch
+    ? careerMatch.skills.filter(s =>
+        !skills.some(u => s.toLowerCase().includes(u) || u.includes(s.toLowerCase().split(' ')[0]))
+      )
+    : [];
+
+  document.getElementById('insightRow').innerHTML = `
+    <div class="insight-card">
+      <div class="insight-title">STRONGEST MATCH</div>
+      <div class="insight-body" style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--accent)">
+        ${top?.career || '-'}
+      </div>
+      <div style="font-size:10px;color:var(--txt2);margin-top:4px">
+        ${top?.domain} · ${(top?.score * 100).toFixed(0)}% compatibility
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-title">TOP DOMAIN CLUSTERS</div>
+      <div class="insight-body">
+        ${domains.slice(0, 3).map(([d, c]) =>
+          `<span style="color:var(--accent3)">${d}</span> <span style="color:var(--txt2);font-size:10px">${c}/50</span>`
+        ).join(' · ')}
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-title">KEY SKILLS TO ADD</div>
+      <div class="insight-body" style="color:#ff6b9d">
+        ${missing.slice(0, 3).join(', ') || 'Great coverage!'}
+      </div>
+    </div>`;
+}
+
+// ─── CAREER CARDS ──────────────────────────────────────────────────────────
+function renderCards(userSkills, top) {
+  document.getElementById('cardsGrid').innerHTML = top.map((p, i) => {
+    const careerDef = CAREERS.find(c => c.name === p.career) || { skills: [] };
+    const required  = careerDef.skills.map(s => s.toLowerCase());
+    const have = userSkills.filter(s =>
+      required.some(r => r.includes(s) || s.includes(r.split(' ')[0]))
+    );
+    const miss = required.filter(r =>
+      !userSkills.some(s => r.includes(s) || s.includes(r.split(' ')[0]))
+    ).slice(0, 4);
+    const pct = Math.round(p.score * 100);
+    return `
+      <div class="career-card ${i === 0 ? 'top' : ''}">
+        <div class="career-rank">#${i + 1}</div>
+        <div class="career-name">${p.career}</div>
+        <div class="career-domain">${p.domain} · ${p.level}</div>
+        <div class="match-bar-wrap">
+          <div class="match-bar" style="width:${pct}%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+          <span class="match-pct">${pct}%</span>
+          <span class="match-lbl">match score</span>
+        </div>
+        <div class="skills-section">
+          <div style="font-size:10px;color:var(--txt2);margin-bottom:4px;letter-spacing:0.08em">YOUR SKILLS</div>
+          <div class="skills-row">
+            ${have.slice(0, 4).map(s => `<span class="skill-chip chip-have">${s}</span>`).join('')
+              || '<span style="font-size:10px;color:var(--txt2)">none matched</span>'}
+          </div>
+          ${miss.length ? `
+            <div style="font-size:10px;color:var(--txt2);margin-top:8px;margin-bottom:4px;letter-spacing:0.08em">
+              SKILLS TO LEARN
+            </div>
+            <div class="skills-row">
+              ${miss.map(s => `<span class="skill-chip chip-missing">${s}</span>`).join('')}
+            </div>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ─── CHARTS ────────────────────────────────────────────────────────────────
+function renderCharts(userSkills, matches) {
+  Object.values(chartInstances).forEach(c => c.destroy());
+  chartInstances = {};
+
+  // Unique domains
+  const domains = [...new Set(CAREERS.map(c => c.domain))];
+
+  // Domain average scores
+  const domainScores = {};
+  domains.forEach(d => {
+    const pts = matches.filter(p => p.domain === d).slice(0, 20);
+    domainScores[d] = pts.reduce((a, b) => a + b.score, 0) / (pts.length || 1);
+  });
+  const domainAvg = domains.map(d => Math.round((domainScores[d] || 0) * 100));
+
+  // Radar: domain coverage
+  chartInstances.radar = new Chart(document.getElementById('radarChart'), {
+    type: 'radar',
+    data: {
+      labels: domains,
+      datasets: [{
+        label: 'Your Fit',
+        data: domainAvg,
+        fill: true,
+        backgroundColor: 'rgba(124,107,255,0.2)',
+        borderColor: '#7c6bff',
+        pointBackgroundColor: '#7c6bff',
+        pointRadius: 4,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        r: {
+          grid: { color: 'rgba(255,255,255,0.08)' },
+          angleLines: { color: 'rgba(255,255,255,0.08)' },
+          pointLabels: { color: '#9a94c0', font: { size: 10 } },
+          ticks: { color: '#9a94c0', backdropColor: 'transparent', font: { size: 9 } },
+          min: 0, max: 100,
+        },
+      },
+    },
+  });
+
+  // Bar: skill gap per top-6 career
+  const top6 = matches.slice(0, 6);
+  const gapData = top6.map(p => {
+    const def = CAREERS.find(c => c.name === p.career) || { skills: [] };
+    return def.skills.filter(s =>
+      !userSkills.some(u => s.toLowerCase().includes(u) || u.includes(s.toLowerCase().split(' ')[0]))
+    ).length;
+  });
+  chartInstances.gap = new Chart(document.getElementById('gapChart'), {
+    type: 'bar',
+    data: {
+      labels: top6.map(p => p.career.split(' ').slice(0, 2).join(' ')),
+      datasets: [{
+        label: 'Missing Skills',
+        data: gapData,
+        backgroundColor: ['rgba(0,229,192,0.6)','rgba(124,107,255,0.6)','rgba(255,107,157,0.6)',
+                          'rgba(255,179,71,0.6)','rgba(107,223,255,0.6)','rgba(180,122,255,0.6)'],
+        borderRadius: 4,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9a94c0', font: { size: 9 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9a94c0', stepSize: 1 } },
+      },
+    },
+  });
+
+  // Horizontal bar: top-10 match scores
+  const top10 = matches.slice(0, 10);
+  chartInstances.bar = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: top10.map(p => p.career),
+      datasets: [{
+        data: top10.map(p => Math.round(p.score * 100)),
+        backgroundColor: 'rgba(124,107,255,0.7)',
+        borderRadius: 4,
+      }],
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { max: 100, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9a94c0', callback: v => v + '%' } },
+        y: { grid: { display: false }, ticks: { color: '#9a94c0', font: { size: 11 } } },
+      },
+    },
+  });
+
+  // Doughnut: domain profile distribution
+  const domainData = domains.map(d => matches.filter(p => p.domain === d).length);
+  chartInstances.domain = new Chart(document.getElementById('domainChart'), {
+    type: 'doughnut',
+    data: {
+      labels: domains,
+      datasets: [{
+        data: domainData,
+        backgroundColor: ['#7c6bff','#ff6b9d','#00e5c0','#ffb347','#6bdfff',
+                          '#b47aff','#ff4757','#ffd700','#2ed573','#ff6348','#a29bfe'],
+        borderWidth: 0,
+        hoverOffset: 8,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '60%',
+      plugins: {
+        legend: {
+          position: 'right',
+          labels: { color: '#9a94c0', font: { size: 11 }, padding: 12, boxWidth: 12 },
+        },
+      },
+    },
+  });
+}
+
+// ─── DOMAIN FILTER ─────────────────────────────────────────────────────────
+function renderDomainFilter() {
+  const domains = ["All", ...new Set(CAREERS.map(c => c.domain))];
+  document.getElementById('domainFilter').innerHTML = domains.map(d =>
+    `<span class="domain-tag ${d === activeDomain ? 'active' : ''}" onclick="setDomain('${d}')">${d}</span>`
+  ).join('');
+}
+
+function setDomain(d) {
+  activeDomain = d;
+  renderDomainFilter();
+  currentPage = 1;
+  renderProfiles();
+}
+
+// ─── PROFILES TABLE ────────────────────────────────────────────────────────
+function renderProfiles() {
+  const search  = document.getElementById('profileSearch').value.toLowerCase();
+  const sortBy  = document.getElementById('profileSort').value;
+
+  let filtered = matchedProfiles.filter(p => {
+    if (activeDomain !== "All" && p.domain !== activeDomain) return false;
+    if (search && !p.name.toLowerCase().includes(search)
+                && !p.career.toLowerCase().includes(search)
+                && !p.skillStr.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  if (sortBy === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name));
+  else if (sortBy === 'exp') filtered.sort((a, b) => b.experience - a.experience);
+
+  const total = filtered.length;
+  const pages = Math.ceil(total / PAGE_SIZE);
+  if (currentPage > pages) currentPage = 1;
+  const slice = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  document.getElementById('profilesBody').innerHTML = slice.map(p => {
+    const pct    = Math.round(p.score * 100);
+    const badge  = pct > 60 ? 'badge-high' : pct > 35 ? 'badge-mid' : 'badge-low';
+    return `<tr>
+      <td><span style="font-weight:500">${p.name}</span></td>
+      <td style="color:var(--txt2)">${p.level} ${p.career}</td>
+      <td style="color:var(--txt2)">${p.experience}yr</td>
+      <td><span class="match-badge ${badge}">${pct}%</span></td>
+      <td style="color:var(--txt2);font-size:11px">${p.skills.slice(0, 3).join(' · ')}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--txt2)">No profiles match this filter</td></tr>`;
+
+  // Pagination
+  let paginationHTML = [];
+  if (pages > 1) {
+    paginationHTML.push(`<span>Page ${currentPage} of ${pages} (${total} results)</span>`);
+    if (currentPage > 1) paginationHTML.push(`<button class="page-btn" onclick="goPage(${currentPage-1})">Prev</button>`);
+    const start = Math.max(1, currentPage - 2), end = Math.min(pages, currentPage + 2);
+    for (let i = start; i <= end; i++) {
+      paginationHTML.push(`<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`);
+    }
+    if (currentPage < pages) paginationHTML.push(`<button class="page-btn" onclick="goPage(${currentPage+1})">Next</button>`);
+  }
+  document.getElementById('pagination').innerHTML = paginationHTML.join('');
+}
+
+function goPage(p) {
+  currentPage = p;
+  renderProfiles();
+  document.querySelector('.profiles-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ─── TAB SWITCHER ──────────────────────────────────────────────────────────
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['tabRadar','tabBar','tabDomain'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  const map = { radar:'tabRadar', bar:'tabBar', domain:'tabDomain' };
+  document.getElementById(map[tab]).classList.remove('hidden');
+}
+
+// ─── SAMPLE SKILL SETS ─────────────────────────────────────────────────────
+function loadSample(type) {
+  const samples = {
+    data: 'Python, SQL, Pandas, NumPy, Data Visualization, Statistics',
+    web:  'JavaScript, React, CSS, HTML, Node.js, TypeScript',
+    ai:   'Python, Machine Learning, TensorFlow, Deep Learning, NLP',
+  };
+  document.getElementById('skillInput').value = samples[type];
+}
+</script>
+</body>
+</html>
